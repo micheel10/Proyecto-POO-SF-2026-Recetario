@@ -6,6 +6,8 @@ import Archivos.GestorArchivos;
 public class ControladorEquipos {
     public void modificarTarjetaDeEquipo(Equipos equipo, TarjetaJugador tarjetaAntigua, TarjetaJugador tarjetaNueva) {
         if (equipo != null && tarjetaAntigua != null && tarjetaNueva != null) {
+            equipo.eliminarTarjeta(tarjetaAntigua);
+            equipo.agregarTarjeta(tarjetaNueva);
             gestorArchivos.guardarEquipos(listaEquipos);
         }
     }
