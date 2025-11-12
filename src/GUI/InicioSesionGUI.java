@@ -19,7 +19,7 @@ public class InicioSesionGUI extends EntradaGUI implements MensajeError {
             String usuario = usuarioEntrada.getText().toLowerCase().trim();
             String contrasenia = contraseniaEntrada.getText().trim();
             if ((usuario.equals("") || contrasenia.equals(""))) {
-
+                MensajeError.super.mensaje("Por favor complete todos los campos.");
             } else {
                 if (controladorPrincipal.getControladorUsuario().validarUsuario(usuario)) {
                     if (controladorPrincipal.getControladorUsuario().validarContrasenia(usuario, contrasenia)) {
@@ -34,10 +34,10 @@ public class InicioSesionGUI extends EntradaGUI implements MensajeError {
                             controladorPrincipal.getControladorGUI().mostrarAlbum(usuarioAutenticado);
                         }
                     } else {
-
+                        MensajeError.super.mensaje("Contraseña incorrecta.");
                     }
                 } else {
-
+                    MensajeError.super.mensaje("El usuario no existe.");
                 }
             }
         }
