@@ -1,10 +1,18 @@
 package Main;
 
+import Control.ControladorPrincipal;
+import javax.swing.SwingUtilities;
+
 public class Main {
 
     public static void main(String[] args) {
-        var controlador = new Control.ControladorPrincipal();
-        controlador.getControladorGUI().mostrarInicioSesion();
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                ControladorPrincipal controlador = new ControladorPrincipal();
+                controlador.getControladorGUI().mostrarInicioSesion();
+            }
+        });
     }
 
 }

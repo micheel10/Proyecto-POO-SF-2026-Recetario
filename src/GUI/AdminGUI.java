@@ -1,449 +1,177 @@
 package GUI;
 
-import javax.swing.JFrame;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JTextField;
-import javax.swing.JComboBox;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.ImageIcon;
-import java.awt.Image;
-import java.awt.Graphics2D;
-import java.awt.AlphaComposite;
-import java.awt.event.ActionListener;
+import Control.ControladorPrincipal;
+import Control.Receta;
+import Control.Usuario;
+import Control.ValidacionException;
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
-import java.util.ArrayList;
-import Control.EquipoEnum;
-import Control.Equipos;
-import Control.TarjetaJugador;
+import java.awt.event.ActionListener;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
-public class AdminGUI extends JFrame implements ActionListener {
-    private JButton añadirBoton;
-    private JButton modificarBoton;
-    private JLabel consultarLabel;
-    private JComboBox<EquipoEnum> equipoComboBox;
-    private JButton consultarBoton;
-    private JButton eliminarBoton;
-    private JButton verAlbumBoton;
-    private JTextField numJugadorField;
-    private JButton agregarCuerpoTecnicoBoton;
-    private JLabel agregarCuerpoTecnicoLabel;
-    private JButton eliminarCuerpoTecnicoBoton;
-    private JLabel eliminarCuerpoTecnicoLabel;
-    private Control.ControladorPrincipal controladorPrincipal;
-    private Control.Usuario usuarioActual;
+public class AdminGUI extends JFrame implements ActionListener, MensajeError {
+    private static final Color COLOR_TEXTO = new Color(110, 25, 25);
 
-    public AdminGUI(Control.ControladorPrincipal controladorPrincipal, Control.Usuario usuarioActual) {
+    private ControladorPrincipal controladorPrincipal;
+    private Usuario usuarioAdmin;
+    private JLabel contador;
+    private JTextField claveEntrada;
+    private JButton anadir, consultar, modificar, eliminar, verRecetario, cerrarSesion;
+
+    public AdminGUI(ControladorPrincipal controladorPrincipal, Usuario usuarioAdmin) {
         this.controladorPrincipal = controladorPrincipal;
-        this.usuarioActual = usuarioActual;
+        this.usuarioAdmin = usuarioAdmin;
         VentanaUtil.configurarVentana(this);
-        setBounds(0, 0, 420, 585);
-        setResizable(false);
+        setSize(440, 600);
         setLocationRelativeTo(null);
+        setResizable(false);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        JPanel panelConFondo = new JPanel() {
-            private ImageIcon imagenFondo = new ImageIcon(getClass().getResource("/Imagenes/fondoajustesadmin.png"));
-            private Image img = imagenFondo.getImage().getScaledInstance(420, 585, Image.SCALE_SMOOTH);
+        JPanel panel = VentanaUtil.crearPanelConFondo("/Imagenes/fondoajustesAdmin.png", 0.9f);
+        setContentPane(panel);
 
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2d = (Graphics2D) g.create();
-                g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.8f));
-                g2d.drawImage(img, 0, 0, this);
-                g2d.dispose();
-            }
-        };
-        panelConFondo.setLayout(null);
-        setContentPane(panelConFondo);
+        JPanel tarjeta = new JPanel(null);
+        tarjeta.setBounds(20, 15, 400, 540);
+        tarjeta.setBackground(new Color(255, 252, 245, 225));
+        tarjeta.setBorder(BorderFactory.createLineBorder(COLOR_TEXTO, 2));
+        panel.add(tarjeta);
 
-        JLabel tarjetasLabel = new JLabel("Tarjetas de Jugador");
-        tarjetasLabel.setBounds(85, 30, 250, 20);
-        tarjetasLabel.setHorizontalAlignment(JLabel.CENTER);
-        panelConFondo.add(tarjetasLabel);
+        JLabel titulo = etiqueta("Panel de administración", 0, 15, 400, 30, 22);
+        titulo.setHorizontalAlignment(SwingConstants.CENTER);
+        tarjeta.add(titulo);
 
-        añadirBoton = new JButton("Añadir tarjeta");
-        añadirBoton.setBounds(135, 60, 150, 30);
-        añadirBoton.addActionListener(this);
-        panelConFondo.add(añadirBoton);
+        JLabel saludo = etiqueta("Administrador: " + usuarioAdmin.getNombreUsuario(), 0, 47, 400, 22, 14);
+        saludo.setHorizontalAlignment(SwingConstants.CENTER);
+        tarjeta.add(saludo);
 
-        modificarBoton = new JButton("Modificar");
-        modificarBoton.setBounds(135, 310, 150, 30);
-        modificarBoton.addActionListener(this);
-        panelConFondo.add(modificarBoton);
+        contador = etiqueta("", 0, 71, 400, 22, 13);
+        contador.setHorizontalAlignment(SwingConstants.CENTER);
+        tarjeta.add(contador);
 
-        consultarLabel = new JLabel("Consultar / Modificar / Eliminar");
-        consultarLabel.setBounds(85, 110, 250, 30);
-        consultarLabel.setHorizontalAlignment(JLabel.CENTER);
-        panelConFondo.add(consultarLabel);
+        // --- Sección 1: nueva receta ---
+        tarjeta.add(etiqueta("Nueva receta", 20, 108, 360, 24, 16));
+        anadir = boton("Añadir receta", 20, 136, 360, 38);
+        tarjeta.add(anadir);
 
-        agregarCuerpoTecnicoLabel = new JLabel("Agregar Miembro del Cuerpo Tecnico");
-        agregarCuerpoTecnicoLabel.setBounds(40, 145, 240, 30);
-        agregarCuerpoTecnicoLabel.setHorizontalAlignment(JLabel.LEFT);
-        panelConFondo.add(agregarCuerpoTecnicoLabel);
+        // --- Sección 2: por clave ---
+        tarjeta.add(separador(20, 196));
+        tarjeta.add(etiqueta("Consultar, modificar o eliminar", 20, 210, 360, 24, 16));
+        tarjeta.add(etiqueta("Clave de la receta:", 20, 244, 150, 28, 14));
+        claveEntrada = new JTextField();
+        claveEntrada.setBounds(175, 244, 205, 28);
+        claveEntrada.setToolTipText("Ejemplo: DES-01");
+        tarjeta.add(claveEntrada);
 
-        agregarCuerpoTecnicoBoton = new JButton("Agregar");
-        agregarCuerpoTecnicoBoton.setBounds(285, 145, 80, 30);
-        agregarCuerpoTecnicoBoton.addActionListener(this);
-        panelConFondo.add(agregarCuerpoTecnicoBoton);
+        consultar = boton("Consultar", 20, 286, 114, 36);
+        modificar = boton("Modificar", 143, 286, 114, 36);
+        eliminar = boton("Eliminar", 266, 286, 114, 36);
+        tarjeta.add(consultar);
+        tarjeta.add(modificar);
+        tarjeta.add(eliminar);
 
-        eliminarCuerpoTecnicoLabel = new JLabel("Eliminar Miembro del Cuerpo Tecnico");
-        eliminarCuerpoTecnicoLabel.setBounds(40, 180, 240, 30);
-        eliminarCuerpoTecnicoLabel.setHorizontalAlignment(JLabel.LEFT);
-        panelConFondo.add(eliminarCuerpoTecnicoLabel);
+        // --- Sección 3: recetario ---
+        tarjeta.add(separador(20, 348));
+        tarjeta.add(etiqueta("Recetario", 20, 364, 360, 24, 16));
+        verRecetario = boton("Ver recetario", 20, 392, 360, 38);
+        tarjeta.add(verRecetario);
 
-        eliminarCuerpoTecnicoBoton = new JButton("Eliminar");
-        eliminarCuerpoTecnicoBoton.setBounds(285, 180, 80, 30);
-        eliminarCuerpoTecnicoBoton.addActionListener(this);
-        panelConFondo.add(eliminarCuerpoTecnicoBoton);
+        cerrarSesion = boton("Cerrar sesión", 20, 482, 360, 36);
+        tarjeta.add(cerrarSesion);
+    }
 
-        JLabel equipoLabel = new JLabel("Equipo:");
-        equipoLabel.setBounds(40, 215, 110, 30);
-        equipoLabel.setHorizontalAlignment(JLabel.LEFT);
-        panelConFondo.add(equipoLabel);
+    private JLabel etiqueta(String texto, int x, int y, int ancho, int alto, int tamano) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setBounds(x, y, ancho, alto);
+        etiqueta.setFont(new Font("Arial", Font.BOLD, tamano));
+        etiqueta.setForeground(COLOR_TEXTO);
+        return etiqueta;
+    }
 
-        equipoComboBox = new JComboBox<>(EquipoEnum.values());
-        equipoComboBox.setBounds(160, 215, 200, 30);
-        panelConFondo.add(equipoComboBox);
+    private JButton boton(String texto, int x, int y, int ancho, int alto) {
+        JButton boton = new JButton(texto);
+        boton.setBounds(x, y, ancho, alto);
+        boton.addActionListener(this);
+        return boton;
+    }
 
-        JLabel numJugadorLabel = new JLabel("No. de Jugador:");
-        numJugadorLabel.setBounds(40, 250, 110, 30);
-        numJugadorLabel.setHorizontalAlignment(JLabel.LEFT);
-        panelConFondo.add(numJugadorLabel);
+    private JSeparator separador(int x, int y) {
+        JSeparator separador = new JSeparator();
+        separador.setBounds(x, y, 360, 2);
+        separador.setForeground(COLOR_TEXTO);
+        return separador;
+    }
 
-        numJugadorField = new JTextField();
-        numJugadorField.setBounds(160, 250, 150, 30);
-        panelConFondo.add(numJugadorField);
-
-        modificarBoton.setBounds(135, 310, 150, 30);
-
-        consultarBoton = new JButton("Consultar");
-        consultarBoton.setBounds(135, 355, 150, 30);
-        consultarBoton.addActionListener(this);
-        panelConFondo.add(consultarBoton);
-
-        eliminarBoton = new JButton("Eliminar");
-        eliminarBoton.setBounds(135, 400, 150, 30);
-        eliminarBoton.addActionListener(this);
-        panelConFondo.add(eliminarBoton);
-
-        verAlbumBoton = new JButton("Ver album");
-        verAlbumBoton.setBounds(110, 450, 200, 50);
-        verAlbumBoton.addActionListener(this);
-        panelConFondo.add(verAlbumBoton);
+    @Override
+    public void setVisible(boolean visible) {
+        if (visible) {
+            contador.setText("Recetas registradas: " + controladorPrincipal.getControladorRecetas().getCantidadRecetas());
+        }
+        super.setVisible(visible);
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == modificarBoton) {
-
-            EquipoEnum equipoSeleccionado = (EquipoEnum) equipoComboBox.getSelectedItem();
-
-            String numeroTexto = numJugadorField.getText().trim();
-
-            if (equipoSeleccionado == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor seleccione un equipo.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
+        Object origen = e.getSource();
+        if (origen == anadir) {
+            controladorPrincipal.getControladorGUI().mostrarFormularioReceta(null);
+        } else if (origen == consultar) {
+            Receta receta = buscarRecetaEscrita();
+            if (receta != null) {
+                controladorPrincipal.getControladorGUI().mostrarReceta(receta);
             }
-
-            if (numeroTexto.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor ingrese el número del jugador.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
+        } else if (origen == modificar) {
+            Receta receta = buscarRecetaEscrita();
+            if (receta != null) {
+                controladorPrincipal.getControladorGUI().mostrarFormularioReceta(receta);
             }
-
-            try {
-                int numeroJugador = Integer.parseInt(numeroTexto);
-
-                Equipos equipo = controladorPrincipal.getControladorEquipos().buscarEquipoPorEnum(equipoSeleccionado);
-                if (equipo == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "Equipo no encontrado.",
-                            "Error",
-                            JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                TarjetaJugador jugador = controladorPrincipal.getControladorEquipos().buscarJugadorPorNumero(equipo,
-                        numeroJugador);
-                if (jugador == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "No se encontró un jugador con el número " + numeroJugador + " en el equipo "
-                                    + equipoSeleccionado.getNombreCompleto() + ".",
-                            "Jugador no encontrado",
-                            JOptionPane.INFORMATION_MESSAGE);
-                    return;
-                }
-
-                AgregarModificarTarjetaGUI modificarGUI = new AgregarModificarTarjetaGUI(controladorPrincipal, jugador);
-                modificarGUI.setVisible(true);
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "El número de jugador debe ser un valor numérico válido.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-            }
-        }
-        if (e.getSource() == verAlbumBoton) {
-            controladorPrincipal.getControladorGUI().mostrarAlbum(usuarioActual);
+        } else if (origen == eliminar) {
+            eliminarRecetaEscrita();
+        } else if (origen == verRecetario) {
             controladorPrincipal.getControladorGUI().ocultarAdminPanel();
+            controladorPrincipal.getControladorGUI().mostrarRecetario(usuarioAdmin);
+        } else if (origen == cerrarSesion) {
+            controladorPrincipal.getControladorGUI().cerrarSesion();
         }
+    }
 
-        if (e.getSource() == agregarCuerpoTecnicoBoton) {
-
-            EquipoEnum equipoSeleccionado = (EquipoEnum) equipoComboBox.getSelectedItem();
-
-            if (equipoSeleccionado == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor seleccione un equipo.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            String nombreMiembro = JOptionPane.showInputDialog(this,
-                    "Ingrese el nombre del miembro del cuerpo técnico:",
-                    "Agregar Cuerpo Técnico",
-                    JOptionPane.PLAIN_MESSAGE);
-
-            if (nombreMiembro == null || nombreMiembro.trim().isEmpty()) {
-                return;
-            }
-
-            Equipos equipo = controladorPrincipal.getControladorEquipos().buscarEquipoPorEnum(equipoSeleccionado);
-
-            if (equipo == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Equipo no encontrado.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            if (equipo.cuerpoTecnicoEstaLleno()) {
-                JOptionPane.showMessageDialog(this,
-                        "El cuerpo técnico del equipo " + equipoSeleccionado.getNombreCompleto() + " está lleno.\n" +
-                                "Límite: " + Equipos.getLimiteCuerpoTecnico() + " miembros.",
-                        "Límite alcanzado",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
-            controladorPrincipal.getControladorEquipos().agregarCuerpoTecnicoAEquipo(equipo, nombreMiembro.trim());
-
-            JOptionPane.showMessageDialog(this,
-                    "Miembro del cuerpo técnico agregado exitosamente al equipo "
-                            + equipoSeleccionado.getNombreCompleto() + ".",
-                    "Éxito",
-                    JOptionPane.INFORMATION_MESSAGE);
+    private Receta buscarRecetaEscrita() {
+        String clave = claveEntrada.getText().trim();
+        if (clave.isEmpty()) {
+            mensaje(this, "Escribe la clave de la receta (ejemplo: DES-01).");
+            return null;
         }
-
-        if (e.getSource() == eliminarCuerpoTecnicoBoton) {
-
-            EquipoEnum equipoSeleccionado = (EquipoEnum) equipoComboBox.getSelectedItem();
-
-            if (equipoSeleccionado == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor seleccione un equipo.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            Equipos equipo = controladorPrincipal.getControladorEquipos().buscarEquipoPorEnum(equipoSeleccionado);
-
-            if (equipo == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Equipo no encontrado.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            ArrayList<String> cuerpoTecnico = controladorPrincipal.getControladorEquipos().obtenerCuerpoTecnico(equipo);
-
-            if (cuerpoTecnico.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "El equipo " + equipoSeleccionado.getNombreCompleto()
-                                + " no tiene miembros en el cuerpo técnico.",
-                        "Sin miembros",
-                        JOptionPane.INFORMATION_MESSAGE);
-                return;
-            }
-
-            String[] miembros = cuerpoTecnico.toArray(new String[0]);
-
-            String miembroSeleccionado = (String) JOptionPane.showInputDialog(this,
-                    "Seleccione el miembro a eliminar:",
-                    "Eliminar Cuerpo Técnico",
-                    JOptionPane.PLAIN_MESSAGE,
-                    null,
-                    miembros,
-                    miembros[0]);
-
-            if (miembroSeleccionado == null) {
-                return;
-            }
-
-            int confirmacion = JOptionPane.showConfirmDialog(this,
-                    "¿Está seguro de eliminar a " + miembroSeleccionado + " del cuerpo técnico?",
-                    "Confirmar eliminación",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.WARNING_MESSAGE);
-
-            if (confirmacion == JOptionPane.YES_OPTION) {
-
-                controladorPrincipal.getControladorEquipos().eliminarCuerpoTecnicoDeEquipo(equipo, miembroSeleccionado);
-
-                JOptionPane.showMessageDialog(this,
-                        "Miembro del cuerpo técnico eliminado exitosamente.",
-                        "Éxito",
-                        JOptionPane.INFORMATION_MESSAGE);
-            }
+        Receta receta = controladorPrincipal.getControladorRecetas().buscarPorClave(clave);
+        if (receta == null) {
+            mensaje(this, "No existe ninguna receta con la clave \"" + clave + "\".");
         }
+        return receta;
+    }
 
-        if (e.getSource() == añadirBoton) {
-            AgregarModificarTarjetaGUI agregarGUI = new AgregarModificarTarjetaGUI(controladorPrincipal);
-            agregarGUI.setVisible(true);
+    private void eliminarRecetaEscrita() {
+        Receta receta = buscarRecetaEscrita();
+        if (receta == null) {
+            return;
         }
-
-        if (e.getSource() == consultarBoton) {
-
-            EquipoEnum equipoSeleccionado = (EquipoEnum) equipoComboBox.getSelectedItem();
-
-            String numeroTexto = numJugadorField.getText().trim();
-
-            if (equipoSeleccionado == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor seleccione un equipo.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            if (numeroTexto.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor ingrese el número del jugador.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            try {
-                int numeroJugador = Integer.parseInt(numeroTexto);
-
-                Equipos equipo = controladorPrincipal.getControladorEquipos().buscarEquipoPorEnum(equipoSeleccionado);
-
-                if (equipo == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "Equipo no encontrado.",
-                            "Error",
-                            JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                TarjetaJugador jugador = controladorPrincipal.getControladorEquipos().buscarJugadorPorNumero(equipo,
-                        numeroJugador);
-
-                if (jugador == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "No se encontró un jugador con el número " + numeroJugador + " en el equipo "
-                                    + equipoSeleccionado.getNombreCompleto() + ".",
-                            "Jugador no encontrado",
-                            JOptionPane.INFORMATION_MESSAGE);
-                    return;
-                }
-
-                TarjetaGUI tarjetaGUI = new TarjetaGUI(jugador);
-                tarjetaGUI.setVisible(true);
-
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "El número de jugador debe ser un valor numérico válido.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-            }
+        if (!confirmar(this, "¿Eliminar la receta " + receta.getClave() + " - " + receta.getNombre()
+                + "?\nSe borrarán sus datos, su imagen y su PDF.")) {
+            return;
         }
-
-        if (e.getSource() == eliminarBoton) {
-
-            EquipoEnum equipoSeleccionado = (EquipoEnum) equipoComboBox.getSelectedItem();
-
-            String numeroTexto = numJugadorField.getText().trim();
-
-            if (equipoSeleccionado == null) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor seleccione un equipo.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            if (numeroTexto.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "Por favor ingrese el número del jugador.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            try {
-                int numeroJugador = Integer.parseInt(numeroTexto);
-
-                Equipos equipo = controladorPrincipal.getControladorEquipos().buscarEquipoPorEnum(equipoSeleccionado);
-
-                if (equipo == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "Equipo no encontrado.",
-                            "Error",
-                            JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                TarjetaJugador jugador = controladorPrincipal.getControladorEquipos().buscarJugadorPorNumero(equipo,
-                        numeroJugador);
-
-                if (jugador == null) {
-                    JOptionPane.showMessageDialog(this,
-                            "No se encontró un jugador con el número " + numeroJugador + " en el equipo "
-                                    + equipoSeleccionado.getNombreCompleto() + ".",
-                            "Jugador no encontrado",
-                            JOptionPane.INFORMATION_MESSAGE);
-                    return;
-                }
-
-                int confirmacion = JOptionPane.showConfirmDialog(this,
-                        "¿Está seguro de eliminar la tarjeta del jugador " + jugador.getNombre() + " (No. "
-                                + numeroJugador + ")?",
-                        "Confirmar eliminación",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
-
-                if (confirmacion == JOptionPane.YES_OPTION) {
-
-                    controladorPrincipal.getControladorEquipos().eliminarTarjetaDeEquipo(equipo, jugador);
-
-                    JOptionPane.showMessageDialog(this,
-                            "Tarjeta del jugador " + jugador.getNombre() + " eliminada exitosamente.",
-                            "Éxito",
-                            JOptionPane.INFORMATION_MESSAGE);
-
-                    numJugadorField.setText("");
-                }
-
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this,
-                        "El número de jugador debe ser un valor numérico válido.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
-            }
+        try {
+            controladorPrincipal.getControladorRecetas().eliminarReceta(receta.getClave());
+            claveEntrada.setText("");
+            setVisible(true);
+            controladorPrincipal.getControladorGUI().recargarRecetario();
+            informacion(this, "Receta eliminada.");
+        } catch (ValidacionException ex) {
+            mensaje(this, ex.getMessage());
         }
     }
 }

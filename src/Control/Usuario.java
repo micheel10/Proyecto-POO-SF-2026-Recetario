@@ -1,5 +1,12 @@
 package Control;
 
+/**
+ * TIPO: Java Class ABSTRACTA (no se puede hacer new Usuario(...)).
+ *
+ * Es la clase padre de Administrador y UsuarioComun. Implementa Serializable
+ * para poder guardarse en data/usuarios.ser (igual que en el Álbum).
+ * serialVersionUID identifica la "versión" de la clase al leer el archivo.
+ */
 public abstract class Usuario implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
     private String nombreUsuario;
@@ -24,19 +31,15 @@ public abstract class Usuario implements java.io.Serializable {
         return tipoUsuario;
     }
 
-    public String setNombreUsuario(String nombreUsuario) {
-        this.nombreUsuario = nombreUsuario;
-        return nombreUsuario;
+    public void setNombreUsuario(String nombreUsuario) {
+        this.nombreUsuario = nombreUsuario.toLowerCase();
     }
 
-    public String setContrasenia(String contraseniaUsuario) {
+    public void setContrasenia(String contraseniaUsuario) {
         this.contraseniaUsuario = contraseniaUsuario;
-        return contraseniaUsuario;
     }
 
-    public RolEnum setTipoUsuario(RolEnum tipoUsuario) {
+    public void setTipoUsuario(RolEnum tipoUsuario) {
         this.tipoUsuario = tipoUsuario;
-        return tipoUsuario;
     }
-
 }

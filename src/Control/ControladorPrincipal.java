@@ -1,26 +1,34 @@
 package Control;
 
+import Archivos.GestorArchivos;
+import GUI.ControladorGUI;
+
 public class ControladorPrincipal {
+    private GestorArchivos gestorArchivos;
     private ControladorUsuario controladorUsuario;
+    private ControladorRecetas controladorRecetas;
     private ControladorGUI controladorGUI;
-    private ControladorEquipos controladorEquipos;
 
     public ControladorPrincipal() {
-        controladorUsuario = new ControladorUsuario();
+        gestorArchivos = new GestorArchivos();
+        controladorUsuario = new ControladorUsuario(gestorArchivos);
+        controladorRecetas = new ControladorRecetas(gestorArchivos);
         controladorGUI = new ControladorGUI(this);
-        controladorEquipos = new ControladorEquipos(this);
+    }
+
+    public GestorArchivos getGestorArchivos() {
+        return gestorArchivos;
     }
 
     public ControladorUsuario getControladorUsuario() {
         return controladorUsuario;
     }
 
+    public ControladorRecetas getControladorRecetas() {
+        return controladorRecetas;
+    }
+
     public ControladorGUI getControladorGUI() {
         return controladorGUI;
     }
-
-    public ControladorEquipos getControladorEquipos() {
-        return controladorEquipos;
-    }
-
 }

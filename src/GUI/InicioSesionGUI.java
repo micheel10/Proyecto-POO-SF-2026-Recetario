@@ -1,55 +1,57 @@
 package GUI;
 
+import Control.ControladorPrincipal;
+import Control.ControladorUsuario;
+import Control.RolEnum;
+import Control.Usuario;
 import java.awt.event.ActionEvent;
 
-public class InicioSesionGUI extends EntradaGUI implements MensajeError {
+/**
+ * TIPO: Java Class (hereda de EntradaGUI).
+ *
+ * Pantalla de inicio de sesión. Si la persona es administrador va al panel de
+ * administración; si es usuario común, directo al recetario.
+ */
+public class InicioSesionGUI extends EntradaGUI {
 
-    private Control.ControladorPrincipal controladorPrincipal;
-
-    public InicioSesionGUI(Control.ControladorPrincipal controladorPrincipal) {
-        super(controladorPrincipal);
-        this.controladorPrincipal = controladorPrincipal;
-        sesion.setText("Iniciar Sesion");
-        cambiar.setText("Registrarse");
+    public InicioSesionGUI(ControladorPrincipal controladorPrincipal) {
+        super(controladorPrincipal, "Iniciar Sesión", "Aceptar", "Registrarse");
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == aceptar) {
-            String usuario = usuarioEntrada.getText().toLowerCase().trim();
-            String contrasenia = contraseniaEntrada.getText().trim();
-            if ((usuario.equals("") || contrasenia.equals(""))) {
-                MensajeError.super.mensaje("Por favor complete todos los campos.");
-            } else {
-                if (controladorPrincipal.getControladorUsuario().validarUsuario(usuario)) {
-                    if (controladorPrincipal.getControladorUsuario().validarContrasenia(usuario, contrasenia)) {
-                        Control.Usuario usuarioAutenticado = controladorPrincipal.getControladorUsuario()
-                                .obtenerUsuario(usuario);
-                        controladorPrincipal.getControladorGUI().ocultarInicioSesion();
+            iniciarSesion();
+        } else if (e.getSource() == cambiar) {
+            controladorPrincipal.getControladorGUI().ocultarInicioSesion();
+            controladorPrincipal.getControladorGUI().mostrarRegistro();
+        }
+    }
 
-                        if (usuarioAutenticado.getTipoUsuario() == Control.RolEnum.ADMINISTRADOR) {
-                            controladorPrincipal.getControladorGUI().setUsuarioAdmin(usuarioAutenticado);
-                            controladorPrincipal.getControladorGUI().mostrarAdminPanel();
-                        } else {
-                            controladorPrincipal.getControladorGUI().mostrarAlbum(usuarioAutenticado);
-                        }
-                    } else {
-                        MensajeError.super.mensaje("Contraseña incorrecta.");
-                    }
-                } else {
-                    MensajeError.super.mensaje("El usuario no existe.");
-                }
+    private void iniciarSesion() {
+        String nombre = getUsuarioEscrito();
+        String contrasenia = getContraseniaEscrita();
+
+        if (nombre.isEmpty() || contrasenia.isEmpty()) {
+            mensaje(this, "Escribe tu usuario y tu contraseña.");
+            return;
+        }
+
+        ControladorUsuario controladorUsuario = controladorPrincipal.getControladorUsuario();
+        if (!controladorUsuario.validarUsuario(nombre)) {
+            mensaje(this, "Usuario no encontrado.");
+        } else if (!controladorUsuario.validarContrasenia(nombre, contrasenia)) {
+            mensaje(this, "Contraseña incorrecta.");
+            contraseniaEntrada.setText("");
+        } else {
+            Usuario usuario = controladorUsuario.obtenerUsuario(nombre);
+            controladorPrincipal.getControladorGUI().ocultarInicioSesion();
+            if (usuario.getTipoUsuario() == RolEnum.ADMINISTRADOR) {
+                controladorPrincipal.getControladorGUI().setUsuarioAdmin(usuario);
+                controladorPrincipal.getControladorGUI().mostrarAdminPanel();
+            } else {
+                controladorPrincipal.getControladorGUI().mostrarRecetario(usuario);
             }
         }
-        if (e.getSource() == cambiar) {
-            controladorPrincipal.getControladorGUI().mostrarRegistro();
-            controladorPrincipal.getControladorGUI().ocultarInicioSesion();
-        }
     }
-
-    public void limpiarCampos() {
-        usuarioEntrada.setText("");
-        contraseniaEntrada.setText("");
-    }
-
 }

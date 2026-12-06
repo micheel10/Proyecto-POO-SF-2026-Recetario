@@ -1,2 +1,2 @@
-# Album-Estampillas
+# RECETARIO
 Proyecto POO Equipo 6
